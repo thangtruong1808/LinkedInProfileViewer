@@ -18,6 +18,7 @@ const alertVariants = cva(
   },
 );
 
+// Shared alert used for invalid URL, not found, and data-source error states.
 function Alert({
   className,
   variant,
@@ -33,6 +34,7 @@ function Alert({
   );
 }
 
+// Short heading for an alert, such as Invalid URL or Profile not found.
 function AlertTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
@@ -46,6 +48,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
+// Body text for an alert, usually the API or validation message.
 function AlertDescription({
   className,
   ...props
@@ -62,6 +65,7 @@ function AlertDescription({
   );
 }
 
+// Optional action slot in the top-right of an alert.
 function AlertAction({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div

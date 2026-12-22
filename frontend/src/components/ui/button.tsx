@@ -40,6 +40,7 @@ const buttonVariants = cva(
   },
 );
 
+// Shared button used by the search form. Disabled + spinner states prevent double submit.
 function Button({
   className,
   variant = 'default',

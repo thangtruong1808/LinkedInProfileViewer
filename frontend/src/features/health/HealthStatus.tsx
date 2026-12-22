@@ -19,10 +19,12 @@ type HealthState =
   | { status: 'success'; data: HealthResponse }
   | { status: 'error'; message: string };
 
+// Prefer the thrown Error message, otherwise fall back to a generic health-check failure.
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unable to reach the API';
 }
 
+// Optional API health card used during setup. The main profile page does not render this.
 export function HealthStatus() {
   const [healthState, setHealthState] = useState<HealthState>({
     status: 'loading',

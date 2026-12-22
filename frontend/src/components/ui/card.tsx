@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { cn } from 'cn';
 
+// Shared card primitives for the profile header and the experience, education, and skills sections.
 function Card({
   className,
   size = 'default',
@@ -19,6 +20,7 @@ function Card({
   );
 }
 
+// Top area of a card, used for the profile name or a section title.
 function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
@@ -32,6 +34,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
+// Title text inside a card header.
 function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
@@ -45,6 +48,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
+// Secondary text under a card title, used for the profile headline.
 function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
@@ -55,6 +59,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
+// Optional action slot on the right of a card header.
 function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
@@ -68,6 +73,7 @@ function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
+// Body of a card, used for experience, education, and skills lists.
 function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
@@ -78,6 +84,7 @@ function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
+// Optional footer row at the bottom of a card.
 function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div

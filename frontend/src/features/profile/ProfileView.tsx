@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/card';
 import type { Profile } from '@/types/profile';
 
+// Show a readable date range. A missing end date means the role or study is current.
 function formatRange(startDate: string | null, endDate: string | null): string {
   if (!startDate && !endDate) {
     return '';
@@ -19,9 +20,11 @@ type ProfileViewProps = {
   profile: Profile;
 };
 
+// Profile layout required by the assignment: header first, then experience, education, and skills.
 export function ProfileView({ profile }: ProfileViewProps) {
   return (
     <div className="flex flex-col gap-4">
+      {/* Header: photo if the data source returned one, then name, headline, and location. */}
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -51,6 +54,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
         </CardHeader>
       </Card>
 
+      {/* Experience: title, company, dates, and description when available. */}
       <Card>
         <CardHeader>
           <CardTitle>Experience</CardTitle>
@@ -77,6 +81,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
         </CardContent>
       </Card>
 
+      {/* Education: school, degree or field, and dates. */}
       <Card>
         <CardHeader>
           <CardTitle>Education</CardTitle>
@@ -102,6 +107,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
         </CardContent>
       </Card>
 
+      {/* Skills: wrap as chips so the list stays readable on a phone. */}
       <Card>
         <CardHeader>
           <CardTitle>Skills</CardTitle>

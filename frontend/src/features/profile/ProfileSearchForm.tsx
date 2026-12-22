@@ -9,6 +9,7 @@ type ProfileSearchFormProps = {
   onSubmit: (url: string) => void;
 };
 
+// URL input + submit. The button stays disabled with a spinner while the profile request is in flight.
 export function ProfileSearchForm({
   isLoading,
   onSubmit,
@@ -38,6 +39,7 @@ export function ProfileSearchForm({
         }}
         disabled={isLoading}
       />
+      {/* Disable submit and show a spinner until the request finishes. */}
       <Button type="submit" disabled={isLoading} className="sm:w-auto">
         {isLoading ? <Loader2 className="animate-spin" /> : null}
         {isLoading ? 'Loading profile...' : 'View profile'}

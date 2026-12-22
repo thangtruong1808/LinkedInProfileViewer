@@ -113,6 +113,11 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'View profile' }));
 
     expect(await screen.findByText('Profile not found')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'No public profile was found for this LinkedIn URL. Check the link and try again.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('shows a data-source error from the API', async () => {

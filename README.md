@@ -2,15 +2,26 @@
 
 Paste a LinkedIn profile URL and view that person's public professional information: name, headline, photo if available, experience, education, and skills.
 
+## Live app
+
+- **Frontend:** [https://linked-in-profile-viewer-g44r.vercel.app](https://linked-in-profile-viewer-g44r.vercel.app)
+- **Backend health:** [https://linked-in-profile-viewer.vercel.app/api/health](https://linked-in-profile-viewer.vercel.app/api/health)
+- **GitHub:** [https://github.com/thangtruong1808/LinkedInProfileViewer](https://github.com/thangtruong1808/LinkedInProfileViewer)
+
+Open the frontend, paste a public LinkedIn profile URL such as `https://www.linkedin.com/in/<username>`, and submit. The page shows loading, invalid URL, profile not found, data-source error, or the profile.
+
 ## Stack
 
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS v4, shadcn/ui
 - **Backend:** Express 5, TypeScript, Zod
 - **Cache:** Upstash Redis on Vercel; in-memory cache in tests
+- **Host:** two Vercel Hobby projects, frontend and backend
 - **Tooling:** npm, ESLint, Prettier, Vitest
 - **Node:** current LTS (see `.nvmrc`)
 
 ## Setup
+
+The live app is the main way to try this project. Local setup is for development and review.
 
 1. Install Node.js 26 LTS (`nvm use` reads `.nvmrc`).
 2. Copy environment files:
@@ -44,18 +55,23 @@ Without `MONID_API_KEY`, the backend uses fixture profiles:
 - `https://www.linkedin.com/in/missing-person` → not found
 - `https://www.linkedin.com/in/source-down` → data-source error
 
+Production uses Monid, so those fixture URLs are only for local/CI.
+
 ## Architecture
 
 ```text
-Browser → GET /api/profiles?url=...
-       → validate LinkedIn URL
-       → cache lookup
-       → provider (Monid or fixture)
-       → map to Profile JSON
+Browser
+  → frontend on Vercel
+  → GET /api/profiles?url=...
+  → validate and normalize the LinkedIn URL
+  → cache lookup (Upstash Redis, TTL 24h)
+  → provider (Monid in production, fixtures in tests)
+  → map vendor JSON to the internal Profile model
+  → return profile JSON + X-Cache: HIT|MISS
 ```
 
-- `frontend/src/features/profile/` renders the form, states, and profile page.
-- `backend/src/utils/linkedinUrl.ts` validates and normalizes profile URLs.
+- `frontend/src/features/profile/` renders the form, UI states, and profile page.
+- `backend/src/utils/linkedinUrl.ts` validates and normalizes profile URLs, including country hosts such as `vn.linkedin.com`.
 - `backend/src/providers/` talks to Monid or local fixtures.
 - `backend/src/services/profileMapper.ts` maps vendor JSON to the internal `Profile` model.
 - `backend/src/cache/` stores mapped profiles for 24 hours.
@@ -67,6 +83,8 @@ Browser → GET /api/profiles?url=...
 - `404` profile not found
 - `502` data-source error
 
+The backend root URL `/` returns `404` because this service only exposes `/api/*`.
+
 ## Data
 
 ### Options investigated
@@ -75,13 +93,13 @@ Browser → GET /api/profiles?url=...
 - **Direct scraping of public LinkedIn pages:** no API key, but it is brittle, often blocked, and conflicts with LinkedIn's terms.
 - **Proxycurl:** shut down in 2025 after LinkedIn litigation.
 - **Paid enrichment APIs** (Enrich Layer, ScrapIn, People Data Labs): usable, but the free allowance is a short trial or paid credits.
-- **Monid free LinkedIn enrich:** `POST /v1/run` with provider `sft` and endpoint `/free/linkedin/enrich`. Public docs describe headline, experience, education, and skills. Free tier is 30 profile reads per day, no card required.
+- **Monid free LinkedIn enrich:** `POST /v1/run` with provider `sft` and endpoint `/free/linkedin/enrich`. It returns name, headline, photo, location, experience, education, and skills. Free tier is 30 profile reads per day, no card required.
 
 ### Choice
 
-The backend uses **Monid** when `MONID_API_KEY` is set. Tests and local demo without a key use **fixtures**, so CI never needs secrets.
+Production uses **Monid**. Tests and local demo without a key use **fixtures**, so CI never needs secrets.
 
-Monid was chosen because it can look up a public profile by URL, returns the fields this assignment needs, and has a permanent free daily quota that fits a take-home demo.
+Monid was chosen because it can look up a public profile by URL, returns the fields this assignment needs, and has a free daily quota that fits a take-home demo.
 
 ### Risks and limits
 
@@ -89,7 +107,7 @@ Monid was chosen because it can look up a public profile by URL, returns the fie
 - Free quota is 30 profile reads per day. After that, lookups fail until the quota resets.
 - Some profiles are private, incomplete, or missing photo/skills.
 - Cached personal data is kept for 24 hours only.
-- Fixture mode is for tests and local demo. Production should set `PROFILE_PROVIDER=monid` and `MONID_API_KEY`.
+- Fixture mode is for tests and local demo. Production uses `PROFILE_PROVIDER=monid` and `MONID_API_KEY`.
 
 ## Cache
 
@@ -99,6 +117,7 @@ Vercel runs Express as serverless functions, so an in-memory `Map` is not reliab
 - TTL is 24 hours (`CACHE_TTL_SECONDS=86400`)
 - If Redis fails or quota is exhausted, the API skips cache and calls the data source
 - Tests use the in-memory cache and do not need Upstash keys
+- Repeat the same URL twice and the second response should return `X-Cache: HIT`
 
 ## Environment variables
 
@@ -113,7 +132,15 @@ Backend [`.env.example`](backend/.env.example):
 
 Frontend [`frontend/.env.example`](frontend/.env.example):
 
-- `VITE_API_URL` — empty in local development. Never put secrets in `VITE_` variables.
+- `VITE_API_URL` — empty in local development. On Vercel it is `https://linked-in-profile-viewer.vercel.app`. Never put secrets in `VITE_` variables.
+
+Production values live in Vercel, not in the repo:
+
+- Frontend `VITE_API_URL=https://linked-in-profile-viewer.vercel.app`
+- Backend `CORS_ORIGIN=https://linked-in-profile-viewer-g44r.vercel.app`
+- Backend `PROFILE_PROVIDER=monid` plus Monid and Upstash secrets
+
+Do not add a trailing slash to these URLs. `CORS_ORIGIN` must match the browser origin exactly.
 
 ## Scripts
 
@@ -141,30 +168,33 @@ GitHub Actions runs install, lint, typecheck, unit tests, integration tests, and
 
 ![CI](https://github.com/thangtruong1808/LinkedInProfileViewer/actions/workflows/ci.yml/badge.svg)
 
-Deployed URL: add after Vercel deploy.
+`main` is protected: a pull request is required, and the CI check `build` must pass before merge.
 
-Merging to `main` should auto-deploy both Vercel projects.
+Merging to `main` auto-deploys both Vercel projects:
+
+- Frontend: [https://linked-in-profile-viewer-g44r.vercel.app](https://linked-in-profile-viewer-g44r.vercel.app)
+- Backend: [https://linked-in-profile-viewer.vercel.app](https://linked-in-profile-viewer.vercel.app)
 
 ## Deploy
 
-Create two Vercel Hobby projects from this repository.
+Two Vercel Hobby projects are connected to this repository.
 
-- Frontend root: `frontend`, set `VITE_API_URL` to the backend URL
-- Backend root: `backend`, set `NODE_ENV=production`, `CORS_ORIGIN`, `PROFILE_PROVIDER=monid`, `MONID_API_KEY`, and the Upstash variables
+- Frontend root: `frontend`, `VITE_API_URL` set to the backend URL
+- Backend root: `backend`, `NODE_ENV=production`, `CORS_ORIGIN`, `PROFILE_PROVIDER=monid`, `MONID_API_KEY`, and the Upstash variables
 
 Keep secrets in Vercel and GitHub settings, never in the repo.
 
+## Trade-offs
+
+- A third-party API is more reliable than scraping, but it adds quota, cost, and vendor risk.
+- Fixtures keep tests and CI free of secrets, but they are not a substitute for live Monid data.
+- Upstash Redis works on Vercel serverless; an in-memory cache would miss across invocations.
+- Cache fail-open keeps the app usable if Redis is down, at the cost of extra data-source calls.
+- Two Vercel projects keep frontend and backend independent, but CORS and `VITE_API_URL` must stay in sync.
+
 ## What I would do next
 
-- Verify a live Monid response and tighten the mapper to the exact payload
-- Add Playwright coverage for the profile flow
-- Add JSON export
-- Show company logos and a timeline if the data source provides them
-
-## Manual steps
-
-1. Create a Monid API key and put it in local `backend/.env` and Vercel backend env.
-2. Create a free Upstash Redis database and set the REST URL/token on the Vercel backend project.
-3. Protect `main`: require the CI check and a pull request before merge.
-4. Deploy both Vercel projects and update CORS / `VITE_API_URL`.
-5. Record the 5–10 minute demo video and send the GitHub, deploy, and video links.
+- Add Playwright coverage for the live profile flow
+- Export the profile as JSON
+- Show a richer experience timeline if the data source keeps providing dates
+- Add a small usage note when the daily Monid quota is exhausted
