@@ -5,6 +5,7 @@ Paste a LinkedIn profile URL and view that person's public professional informat
 ## Live app
 
 - **Frontend:** [https://linked-in-profile-viewer-g44r.vercel.app](https://linked-in-profile-viewer-g44r.vercel.app)
+- **Backend:** [https://linked-in-profile-viewer.vercel.app](https://linked-in-profile-viewer.vercel.app)
 - **Backend health:** [https://linked-in-profile-viewer.vercel.app/api/health](https://linked-in-profile-viewer.vercel.app/api/health)
 - **GitHub:** [https://github.com/thangtruong1808/LinkedInProfileViewer](https://github.com/thangtruong1808/LinkedInProfileViewer)
 
@@ -83,7 +84,7 @@ Browser
 - `404` profile not found
 - `502` data-source error
 
-The backend root URL `/` returns `404` because this service only exposes `/api/*`.
+`GET /` returns a short JSON summary of the API so the backend host URL is readable in a browser.
 
 ## Data
 

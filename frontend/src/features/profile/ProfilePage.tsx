@@ -106,8 +106,8 @@ export function ProfilePage() {
           <SearchX aria-hidden="true" />
           <AlertTitle>Profile not found</AlertTitle>
           <AlertDescription>
-            No public profile was found for this LinkedIn URL. Check the link and
-            try again.
+            No public profile was found for this LinkedIn URL. Check the link
+            and try again.
           </AlertDescription>
         </Alert>
       ) : null}
