@@ -28,3 +28,9 @@ Thumbs.db
 
 # Vite
 frontend/.vite/
+
+# Local planning notes (never commit)
+.cursor/
+plans/
+PLAN.md
+*.plan.md

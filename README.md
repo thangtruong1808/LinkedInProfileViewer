@@ -1,29 +1,14 @@
 # LinkedIn Profile Viewer
 
-Take-home assignment skeleton. This repository currently contains project structure and configuration only. Profile features and the LinkedIn data source are not implemented yet.
+Paste a LinkedIn profile URL and view that person's public professional information: name, headline, photo if available, experience, education, and skills.
 
 ## Stack
 
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS v4, shadcn/ui
 - **Backend:** Express 5, TypeScript, Zod
-- **Tooling:** npm, ESLint (flat config), Prettier, Vitest
+- **Cache:** Upstash Redis on Vercel; in-memory cache in tests
+- **Tooling:** npm, ESLint, Prettier, Vitest
 - **Node:** current LTS (see `.nvmrc`)
-
-## Repository layout
-
-```text
-/
-├── frontend/                 React + Vite app
-├── backend/                  Express API
-├── .github/workflows/ci.yml  GitHub Actions pipeline
-├── package.json              Root scripts only
-├── .nvmrc                    Node LTS version
-├── .gitignore
-├── README.md
-└── AI_USAGE.md
-```
-
-`frontend/` and `backend/` are independent apps. Each has its own `package.json`, TypeScript config, `.env` (gitignored), and `.env.example` (committed).
 
 ## Setup
 
@@ -33,13 +18,6 @@ Take-home assignment skeleton. This repository currently contains project struct
 ```bash
 cp frontend/.env.example frontend/.env
 cp backend/.env.example backend/.env
-```
-
-On Windows PowerShell:
-
-```powershell
-Copy-Item frontend/.env.example frontend/.env
-Copy-Item backend/.env.example backend/.env
 ```
 
 3. Install dependencies:
@@ -55,11 +33,89 @@ npm run dev
 ```
 
 - Frontend: [http://localhost:5173](http://localhost:5173)
-- Backend health: [http://localhost:3001/api/health](http://localhost:3001/api/health)
+- Backend: [http://localhost:3001/api/health](http://localhost:3001/api/health)
 
-In development, leave `VITE_API_URL` empty so the Vite dev server proxies `/api` to `http://localhost:3001`.
+Leave `VITE_API_URL` empty in development so Vite proxies `/api` to the backend.
 
-## Root scripts
+Without `MONID_API_KEY`, the backend uses fixture profiles:
+
+- `https://www.linkedin.com/in/jane-doe`
+- `https://www.linkedin.com/in/alex-chen`
+- `https://www.linkedin.com/in/missing-person` → not found
+- `https://www.linkedin.com/in/source-down` → data-source error
+
+## Architecture
+
+```text
+Browser → GET /api/profiles?url=...
+       → validate LinkedIn URL
+       → cache lookup
+       → provider (Monid or fixture)
+       → map to Profile JSON
+```
+
+- `frontend/src/features/profile/` renders the form, states, and profile page.
+- `backend/src/utils/linkedinUrl.ts` validates and normalizes profile URLs.
+- `backend/src/providers/` talks to Monid or local fixtures.
+- `backend/src/services/profileMapper.ts` maps vendor JSON to the internal `Profile` model.
+- `backend/src/cache/` stores mapped profiles for 24 hours.
+
+`GET /api/profiles` returns:
+
+- `200` profile JSON, plus `X-Cache: HIT` or `MISS`
+- `400` invalid URL
+- `404` profile not found
+- `502` data-source error
+
+## Data
+
+### Options investigated
+
+- **Official LinkedIn API:** free Sign In with LinkedIn only returns the signed-in member. Looking up other people needs partner approval.
+- **Direct scraping of public LinkedIn pages:** no API key, but it is brittle, often blocked, and conflicts with LinkedIn's terms.
+- **Proxycurl:** shut down in 2025 after LinkedIn litigation.
+- **Paid enrichment APIs** (Enrich Layer, ScrapIn, People Data Labs): usable, but the free allowance is a short trial or paid credits.
+- **Monid free LinkedIn enrich:** `POST /v1/run` with provider `sft` and endpoint `/free/linkedin/enrich`. Public docs describe headline, experience, education, and skills. Free tier is 30 profile reads per day, no card required.
+
+### Choice
+
+The backend uses **Monid** when `MONID_API_KEY` is set. Tests and local demo without a key use **fixtures**, so CI never needs secrets.
+
+Monid was chosen because it can look up a public profile by URL, returns the fields this assignment needs, and has a permanent free daily quota that fits a take-home demo.
+
+### Risks and limits
+
+- This is a third-party source, not an official LinkedIn API. Availability, field coverage, and rate limits can change.
+- Free quota is 30 profile reads per day. After that, lookups fail until the quota resets.
+- Some profiles are private, incomplete, or missing photo/skills.
+- Cached personal data is kept for 24 hours only.
+- Fixture mode is for tests and local demo. Production should set `PROFILE_PROVIDER=monid` and `MONID_API_KEY`.
+
+## Cache
+
+Vercel runs Express as serverless functions, so an in-memory `Map` is not reliable across invocations. Production cache uses Upstash Redis REST.
+
+- Keys are normalized LinkedIn URLs
+- TTL is 24 hours (`CACHE_TTL_SECONDS=86400`)
+- If Redis fails or quota is exhausted, the API skips cache and calls the data source
+- Tests use the in-memory cache and do not need Upstash keys
+
+## Environment variables
+
+Backend [`.env.example`](backend/.env.example):
+
+- `PORT`, `NODE_ENV`, `CORS_ORIGIN`
+- `PROFILE_PROVIDER` (`fixture` or `monid`)
+- `MONID_API_KEY`
+- `UPSTASH_REDIS_REST_URL`
+- `UPSTASH_REDIS_REST_TOKEN`
+- `CACHE_TTL_SECONDS`
+
+Frontend [`frontend/.env.example`](frontend/.env.example):
+
+- `VITE_API_URL` — empty in local development. Never put secrets in `VITE_` variables.
+
+## Scripts
 
 | Script                     | Purpose                                          |
 | -------------------------- | ------------------------------------------------ |
@@ -67,83 +123,48 @@ In development, leave `VITE_API_URL` empty so the Vite dev server proxies `/api`
 | `npm run install:all`      | Install root, frontend, and backend dependencies |
 | `npm run lint`             | Lint and Prettier-check both apps                |
 | `npm run typecheck`        | Typecheck both apps                              |
-| `npm test`                 | Run unit tests in both apps                      |
+| `npm test`                 | Run unit tests                                   |
 | `npm run test:integration` | Run integration tests                            |
 | `npm run build`            | Build both apps                                  |
-
-## Config files
-
-### Root
-
-- **`.nvmrc`**: Pins the current Node.js LTS major version used locally and in CI.
-- **`package.json`**: Root-only scripts and `concurrently`. Application dependencies live in `frontend/` and `backend/`.
-- **`.gitignore`**: Ignores `node_modules`, build output, coverage, and `.env` files while keeping `.env.example`.
-- **`.prettierrc` / `.prettierignore`**: Shared Prettier defaults for the repo.
-- **`.github/workflows/ci.yml`**: Runs on every push and pull request: `npm ci`, lint, typecheck, unit tests, integration tests, and build.
-
-### Frontend
-
-- **`frontend/package.json`**: React 18 app scripts and dependencies. React is pinned to 18.x.
-- **`frontend/vite.config.ts`**: Vite + React + Tailwind v4, `@/` alias, port `5173`, and `/api` proxy to `http://localhost:3001`. Also holds Vitest config.
-- **`frontend/tsconfig.json`**, **`tsconfig.app.json`**, **`tsconfig.node.json`**: Strict TypeScript project references and the `@/*` path alias.
-- **`frontend/eslint.config.js`**: ESLint flat config for TypeScript, React Hooks, and Prettier compatibility.
-- **`frontend/components.json`**: shadcn/ui generator config and aliases.
-- **`frontend/.env.example`**: Documents `VITE_API_URL`. Leave it empty in development. Never put secrets in `VITE_` variables; Vite exposes them to the browser.
-- **`frontend/src/index.css`**: Tailwind CSS v4 entry and shadcn theme tokens.
-
-### Backend
-
-- **`backend/package.json`**: Express app scripts. `dev` uses `tsx watch`.
-- **`backend/tsconfig.json`**: Strict TypeScript config used for typecheck.
-- **`backend/tsconfig.build.json`**: Emits compiled output to `dist/` for local production runs.
-- **`backend/eslint.config.js`**: ESLint flat config for the Node/TypeScript API.
-- **`backend/.env.example`**: `PORT=3001`, `NODE_ENV`, and `CORS_ORIGIN=http://localhost:5173`.
-- **`backend/src/config/env.ts`**: Validates current environment variables with Zod at startup.
-- **`backend/src/app.ts`**: Creates and default-exports the Express app (CORS, JSON parsing, `/api/health`, 404 handler, central error handler). This is the Vercel entrypoint.
-- **`backend/src/server.ts`**: Calls `listen()` for local development.
 
 ## Testing
 
 Tests do not require API keys.
 
-- Frontend unit test: `frontend/src/App.test.tsx`
-- Backend unit test: `backend/tests/unit/healthService.test.ts`
-- Backend integration test: `backend/tests/integration/health.test.ts` (`GET /api/health`)
+- URL validation and profile mapping unit tests
+- Cache unit tests, including fail-open behavior
+- Integration tests for valid URL, invalid URL, not found, data-source error, and cache HIT on the second request
 
-`frontend/scripts/vitest.mjs` and `backend/scripts/vitest.mjs` start Vitest with an uppercase Windows drive letter. Vitest 5 can load two runtime copies when the shell cwd uses a lowercase drive letter.
+## CI/CD
 
-## Deployment notes
+GitHub Actions runs install, lint, typecheck, unit tests, integration tests, and build on every push and pull request. CI does not need Monid or Upstash secrets.
 
-Deploy the frontend and backend as **two Vercel projects** from this repository.
+![CI](https://github.com/thangtruong1808/LinkedInProfileViewer/actions/workflows/ci.yml/badge.svg)
 
-- Frontend project root directory: `frontend`
-- Backend project root directory: `backend`
+Deployed URL: add after Vercel deploy.
 
-The backend default-exports the Express app from `src/app.ts`, which Vercel can detect.
+Merging to `main` should auto-deploy both Vercel projects.
+
+## Deploy
+
+Create two Vercel Hobby projects from this repository.
+
+- Frontend root: `frontend`, set `VITE_API_URL` to the backend URL
+- Backend root: `backend`, set `NODE_ENV=production`, `CORS_ORIGIN`, `PROFILE_PROVIDER=monid`, `MONID_API_KEY`, and the Upstash variables
+
+Keep secrets in Vercel and GitHub settings, never in the repo.
+
+## What I would do next
+
+- Verify a live Monid response and tighten the mapper to the exact payload
+- Add Playwright coverage for the profile flow
+- Add JSON export
+- Show company logos and a timeline if the data source provides them
 
 ## Manual steps
 
-These cannot be completed from the repository alone:
-
-1. **Install Node.js 26 LTS** and run `nvm use` if you use nvm.
-2. **Create the first commit and push** `main` (and `dev` if you use it). This repo currently has no commits, so `git push` will fail until the first commit exists.
-3. **GitHub branch protection** for `main` (and `dev` if needed):
-   - Require the `CI / build` status check
-   - Require a pull request before merging
-   - Optionally require branches to be up to date
-4. **Vercel frontend project**
-   - Import this GitHub repo
-   - Set Root Directory to `frontend`
-   - Framework preset: Vite
-   - Build command: `npm run build`
-   - Output directory: `dist`
-   - Environment variable: `VITE_API_URL=https://<your-backend>.vercel.app`
-5. **Vercel backend project**
-   - Import the same GitHub repo
-   - Set Root Directory to `backend`
-   - Framework preset: Express
-   - Environment variables:
-     - `NODE_ENV=production`
-     - `CORS_ORIGIN=https://<your-frontend>.vercel.app`
-     - `PORT` is provided by Vercel; keep `3001` for local use
-6. After the first Vercel deploy, update `CORS_ORIGIN` and `VITE_API_URL` to the real production URLs and redeploy both projects.
+1. Create a Monid API key and put it in local `backend/.env` and Vercel backend env.
+2. Create a free Upstash Redis database and set the REST URL/token on the Vercel backend project.
+3. Protect `main`: require the CI check and a pull request before merge.
+4. Deploy both Vercel projects and update CORS / `VITE_API_URL`.
+5. Record the 5–10 minute demo video and send the GitHub, deploy, and video links.
