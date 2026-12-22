@@ -8,6 +8,7 @@ import { healthRouter } from './routes/health.js';
 import { profilesRouter } from './routes/profiles.js';
 
 const app = express();
+app.disable('x-powered-by');
 
 app.use(
   cors({

@@ -22,13 +22,13 @@ jobs:
             backend/package-lock.json
 
       - name: Install root dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Install frontend dependencies
-        run: npm ci --prefix frontend
+        run: npm ci --ignore-scripts --prefix frontend
 
       - name: Install backend dependencies
-        run: npm ci --prefix backend
+        run: npm ci --ignore-scripts --prefix backend
 
       - name: Lint
         run: npm run lint
@@ -43,7 +43,7 @@ jobs:
         run: npm run test:integration
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: End-to-end tests
         run: npm run test:e2e
