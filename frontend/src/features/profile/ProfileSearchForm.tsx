@@ -22,7 +22,10 @@ export function ProfileSearchForm({
   };
 
   return (
-    <form className="flex flex-col gap-3 sm:flex-row" onSubmit={handleSubmit}>
+    <form
+      className="no-print flex flex-col gap-3 sm:flex-row"
+      onSubmit={handleSubmit}
+    >
       <label className="sr-only" htmlFor="linkedin-url">
         LinkedIn profile URL
       </label>

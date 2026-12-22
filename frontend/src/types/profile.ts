@@ -1,6 +1,7 @@
 export type ProfileExperience = {
   title: string;
   company: string;
+  companyLogoUrl?: string | null;
   startDate: string | null;
   endDate: string | null;
   description: string | null;

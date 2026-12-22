@@ -8,6 +8,7 @@ export const fixtureProfiles: Record<string, unknown> = {
       {
         title: 'Staff Software Engineer',
         company: 'Northwind',
+        companyLogoUrl: 'https://placehold.co/80x80/png?text=N',
         startDate: '2022-03',
         endDate: null,
         description: 'Leads the profile platform team.',
@@ -15,6 +16,7 @@ export const fixtureProfiles: Record<string, unknown> = {
       {
         title: 'Senior Software Engineer',
         company: 'Contoso',
+        companyLogoUrl: 'https://placehold.co/80x80/png?text=C',
         startDate: '2018-06',
         endDate: '2022-02',
         description: 'Built internal APIs and developer tools.',

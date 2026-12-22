@@ -9,7 +9,7 @@ Paste a LinkedIn profile URL and view that person's public professional informat
 - **Backend health:** [https://linked-in-profile-viewer.vercel.app/api/health](https://linked-in-profile-viewer.vercel.app/api/health)
 - **GitHub:** [https://github.com/thangtruong1808/LinkedInProfileViewer](https://github.com/thangtruong1808/LinkedInProfileViewer)
 
-Open the frontend, paste a public LinkedIn profile URL such as `https://www.linkedin.com/in/<username>`, and submit. The page shows loading, invalid URL, profile not found, data-source error, or the profile.
+Open the frontend, paste a public LinkedIn profile URL such as `https://www.linkedin.com/in/<username>`, and submit. The page shows loading, invalid URL, profile not found, data-source error, or the profile. You can also compare two profiles, export JSON or PDF, and switch light, dark, or system theme.
 
 ## Stack
 
@@ -120,6 +120,13 @@ Vercel runs Express as serverless functions, so an in-memory `Map` is not reliab
 - Tests use the in-memory cache and do not need Upstash keys
 - Repeat the same URL twice and the second response should return `X-Cache: HIT`
 
+## Stretch goals
+
+- Cache is implemented, so a repeated URL does not call the data source twice
+- A loaded profile can be exported as JSON, or printed from a dedicated one-page layout and saved as PDF
+- Two profiles can be compared side by side, with one shared export bar
+- Experience is shown as a timeline, company logos appear when the data source provides them, loading uses skeletons, and the theme selector defaults to the system preference
+
 ## Environment variables
 
 Backend [`.env.example`](backend/.env.example):
@@ -196,6 +203,5 @@ Keep secrets in Vercel and GitHub settings, never in the repo.
 ## What I would do next
 
 - Add Playwright coverage for the live profile flow
-- Export the profile as JSON
-- Show a richer experience timeline if the data source keeps providing dates
 - Add a small usage note when the daily Monid quota is exhausted
+- Fetch higher quality company logos when the data source does not provide them

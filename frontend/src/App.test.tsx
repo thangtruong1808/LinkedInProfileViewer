@@ -68,10 +68,26 @@ describe('App', () => {
       json: async () => profile,
     });
 
-    expect(await screen.findByText('Jane Doe')).toBeInTheDocument();
-    expect(screen.getByText('Experience')).toBeInTheDocument();
-    expect(screen.getByText('Education')).toBeInTheDocument();
-    expect(screen.getByText('Skills')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Jane Doe', {
+        selector: '[data-slot="card-title"]',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Experience', { selector: '[data-slot="card-title"]' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Education', { selector: '[data-slot="card-title"]' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Skills', { selector: '[data-slot="card-title"]' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Export JSON' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Export PDF' }),
+    ).toBeInTheDocument();
   });
 
   it('shows an invalid URL message without calling the API', async () => {
@@ -147,5 +163,72 @@ describe('App', () => {
     expect(
       await screen.findByText('Could not load profile'),
     ).toBeInTheDocument();
+  });
+
+  it('compares two profiles side by side', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo) => {
+        const url = String(input);
+        const isAlex = url.includes('alex-chen');
+        return {
+          ok: true,
+          json: async () =>
+            isAlex
+              ? { ...profile, name: 'Alex Chen', profileUrl: url }
+              : profile,
+        };
+      }),
+    );
+
+    render(<App />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Compare two profiles' }),
+    );
+    await user.type(
+      screen.getByLabelText('First LinkedIn profile URL'),
+      'https://www.linkedin.com/in/jane-doe',
+    );
+    await user.type(
+      screen.getByLabelText('Second LinkedIn profile URL'),
+      'https://www.linkedin.com/in/alex-chen',
+    );
+    await user.click(screen.getByRole('button', { name: 'Compare profiles' }));
+
+    expect(
+      await screen.findByText('Jane Doe', {
+        selector: '[data-slot="card-title"]',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Alex Chen', { selector: '[data-slot="card-title"]' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export JSON' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Export PDF' })).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Export JSON' })).toHaveLength(
+      1,
+    );
+    expect(screen.getAllByRole('button', { name: 'Export PDF' })).toHaveLength(
+      1,
+    );
+  });
+
+  it('defaults the theme selector to system', () => {
+    render(<App />);
+
+    expect(screen.getByLabelText('Theme')).toHaveValue('system');
+  });
+
+  it('shows the LinkedIn logo next to the page title', () => {
+    const { container } = render(<App />);
+
+    expect(
+      screen.getByRole('heading', { name: 'LinkedIn Profile Viewer' }),
+    ).toBeInTheDocument();
+    expect(container.querySelector('h1')?.previousElementSibling?.tagName).toBe(
+      'svg',
+    );
   });
 });

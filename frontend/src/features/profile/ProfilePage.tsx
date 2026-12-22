@@ -1,44 +1,23 @@
-import { CloudOff, Link2Off, Loader2, SearchX } from 'lucide-react';
+import { Columns2, UserRound } from 'lucide-react';
 import { useState } from 'react';
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Skeleton } from '@/components/ui/skeleton';
-import { ApiError, fetchProfile } from '@/lib/api';
+import { Button } from '@/components/ui/button';
 import { isLinkedInProfileUrl } from '@/lib/linkedinUrl';
-import type { Profile } from '@/types/profile';
 
+import { CompareProfiles } from './CompareProfiles';
+import { LinkedInLogo } from './LinkedInLogo';
+import { ProfileActions } from './ProfileActions';
+import { lookupProfile, type ViewState } from './profileLookup';
 import { ProfileSearchForm } from './ProfileSearchForm';
+import { ProfileStatus } from './ProfileStatus';
 import { ProfileView } from './ProfileView';
+import { PrintProfiles } from './PrintProfiles';
 
-// UI states required by the assignment: loading, invalid URL, not found, data-source error, success.
-type ViewState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'invalid'; message: string }
-  | { status: 'not_found'; message: string }
-  | { status: 'error'; message: string }
-  | { status: 'success'; profile: Profile };
-
-// Map API error codes onto the matching on-screen state.
-function getErrorState(error: unknown): ViewState {
-  if (error instanceof ApiError) {
-    if (error.code === 'INVALID_URL') {
-      return { status: 'invalid', message: error.message };
-    }
-    if (error.code === 'PROFILE_NOT_FOUND') {
-      return { status: 'not_found', message: error.message };
-    }
-    return { status: 'error', message: error.message };
-  }
-
-  return {
-    status: 'error',
-    message: 'Unable to load the profile. Please try again.',
-  };
-}
+type PageMode = 'single' | 'compare';
 
 // Owns the search flow: validate the URL, call the API, then render the matching state.
 export function ProfilePage() {
+  const [mode, setMode] = useState<PageMode>('single');
   const [viewState, setViewState] = useState<ViewState>({ status: 'idle' });
 
   const handleSubmit = async (url: string) => {
@@ -52,78 +31,76 @@ export function ProfilePage() {
     }
 
     setViewState({ status: 'loading' });
-
-    try {
-      const profile = await fetchProfile(url);
-      setViewState({ status: 'success', profile });
-    } catch (error) {
-      setViewState(getErrorState(error));
-    }
+    setViewState(await lookupProfile(url));
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <div className="space-y-2">
-        <h1 className="font-heading text-2xl font-medium">
-          LinkedIn Profile Viewer
-        </h1>
-        <p className="text-sm text-muted-foreground">
+    <div
+      className={`mx-auto flex w-full flex-col gap-6 ${
+        mode === 'compare' ? 'max-w-6xl' : 'max-w-3xl'
+      }`}
+    >
+      <div className="no-print space-y-2">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <LinkedInLogo />
+          <h1 className="min-w-0 font-heading text-xl leading-tight font-medium break-words sm:text-2xl">
+            LinkedIn Profile Viewer
+          </h1>
+        </div>
+        <p className="text-sm break-words text-muted-foreground">
           Paste a LinkedIn profile URL to view public professional information.
         </p>
       </div>
 
-      <ProfileSearchForm
-        isLoading={viewState.status === 'loading'}
-        onSubmit={(url) => {
-          void handleSubmit(url);
-        }}
-      />
+      <div className="no-print flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant={mode === 'single' ? 'default' : 'outline'}
+          onClick={() => {
+            setMode('single');
+          }}
+        >
+          <UserRound />
+          Single profile
+        </Button>
+        <Button
+          type="button"
+          variant={mode === 'compare' ? 'default' : 'outline'}
+          onClick={() => {
+            setMode('compare');
+          }}
+        >
+          <Columns2 />
+          Compare two profiles
+        </Button>
+      </div>
 
-      {/* Loading: spinner, plain text, and skeleton placeholders while the API responds. */}
-      {viewState.status === 'loading' ? (
-        <div className="space-y-3" aria-live="polite" aria-busy="true">
-          <p className="flex items-center gap-2">
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            Loading profile...
-          </p>
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-32 w-full" />
-        </div>
-      ) : null}
+      {mode === 'single' ? (
+        <>
+          <ProfileSearchForm
+            isLoading={viewState.status === 'loading'}
+            onSubmit={(url) => {
+              void handleSubmit(url);
+            }}
+          />
 
-      {/* Invalid URL: shown after client validation or a 400 from the API. */}
-      {viewState.status === 'invalid' ? (
-        <Alert variant="destructive">
-          <Link2Off aria-hidden="true" />
-          <AlertTitle>Invalid URL</AlertTitle>
-          <AlertDescription>{viewState.message}</AlertDescription>
-        </Alert>
-      ) : null}
+          <div className="no-print">
+            <ProfileStatus viewState={viewState} />
+          </div>
 
-      {/* Profile not found: the URL is valid, but the data source has no profile. */}
-      {viewState.status === 'not_found' ? (
-        <Alert>
-          <SearchX aria-hidden="true" />
-          <AlertTitle>Profile not found</AlertTitle>
-          <AlertDescription>
-            No public profile was found for this LinkedIn URL. Check the link
-            and try again.
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {/* Data-source error: the lookup failed for a reason other than not found. */}
-      {viewState.status === 'error' ? (
-        <Alert variant="destructive">
-          <CloudOff aria-hidden="true" />
-          <AlertTitle>Could not load profile</AlertTitle>
-          <AlertDescription>{viewState.message}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      {viewState.status === 'success' ? (
-        <ProfileView profile={viewState.profile} />
-      ) : null}
+          {viewState.status === 'success' ? (
+            <div className="flex flex-col gap-3">
+              <ProfileActions profiles={[viewState.profile]} />
+              <div className="no-print">
+                <ProfileView profile={viewState.profile} />
+              </div>
+              <PrintProfiles profiles={[viewState.profile]} />
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <CompareProfiles />
+      )}
     </div>
   );
 }

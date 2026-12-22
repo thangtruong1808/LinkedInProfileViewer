@@ -75,6 +75,13 @@ function mapExperience(value: unknown): ProfileExperience | null {
   return {
     title: title ?? 'Unknown role',
     company: company ?? 'Unknown company',
+    companyLogoUrl: firstString(value, [
+      'companyLogoUrl',
+      'companyLogo',
+      'logoUrl',
+      'logo',
+      'companyImage',
+    ]),
     startDate: firstString(value, ['startDate', 'startsAt', 'start']),
     endDate: firstString(value, ['endDate', 'endsAt', 'end']),
     description: firstString(value, ['description', 'summary']),

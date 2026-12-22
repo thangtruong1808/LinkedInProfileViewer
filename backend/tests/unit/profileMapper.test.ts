@@ -30,7 +30,30 @@ describe('mapProfile', () => {
       skills: ['TypeScript', 'React'],
     });
     expect(profile.experience).toHaveLength(1);
+    expect(profile.experience[0]?.companyLogoUrl).toBeNull();
     expect(profile.education[0]?.school).toBe('University of Sydney');
+  });
+
+  it('maps a company logo when the data source provides one', () => {
+    const profile = mapProfile(
+      {
+        name: 'Jane Doe',
+        experience: [
+          {
+            title: 'Engineer',
+            company: 'Northwind',
+            companyLogoUrl: 'https://example.com/northwind.png',
+          },
+        ],
+        education: [],
+        skills: [],
+      },
+      'https://www.linkedin.com/in/jane-doe',
+    );
+
+    expect(profile.experience[0]?.companyLogoUrl).toBe(
+      'https://example.com/northwind.png',
+    );
   });
 
   it('maps Monid avatarUrl onto photoUrl', () => {
