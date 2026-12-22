@@ -1,5 +1,7 @@
 # LinkedIn Profile Viewer
 
+![CI](https://github.com/thangtruong1808/LinkedInProfileViewer/actions/workflows/ci.yml/badge.svg)
+
 Paste a LinkedIn profile URL and view that person's public professional information: name, headline, photo if available, experience, education, and skills.
 
 ## Live app
@@ -8,6 +10,7 @@ Paste a LinkedIn profile URL and view that person's public professional informat
 - **Backend:** [https://linked-in-profile-viewer.vercel.app](https://linked-in-profile-viewer.vercel.app)
 - **Backend health:** [https://linked-in-profile-viewer.vercel.app/api/health](https://linked-in-profile-viewer.vercel.app/api/health)
 - **GitHub:** [https://github.com/thangtruong1808/LinkedInProfileViewer](https://github.com/thangtruong1808/LinkedInProfileViewer)
+- **CI:** [GitHub Actions](https://github.com/thangtruong1808/LinkedInProfileViewer/actions/workflows/ci.yml)
 
 Open the frontend, paste a public LinkedIn profile URL such as `https://www.linkedin.com/in/<username>`, and submit. The page shows loading, invalid URL, profile not found, data-source error, or the profile. You can also compare two profiles, export JSON or PDF, and switch light, dark, or system theme.
 
@@ -166,27 +169,68 @@ Do not add a trailing slash to these URLs. `CORS_ORIGIN` must match the browser 
 
 ## Testing
 
-Tests do not require API keys.
+All tests run without Monid or Upstash keys. External services are mocked or stubbed.
 
-- URL validation and profile mapping unit tests
-- Cache unit tests, including fail-open behavior
-- Integration tests for valid URL, invalid URL, not found, data-source error, and cache HIT on the second request
-- Playwright browser tests for the profile lookup flow, using the fixture backend on ports `5175` and `3011`
+### Unit tests (required)
 
-Run the browser tests with `npx playwright install chromium` once, then `npm run test:e2e`.
+Core logic is covered with Vitest. External providers are not called.
+
+- URL validation: [`backend/tests/unit/linkedinUrl.test.ts`](backend/tests/unit/linkedinUrl.test.ts) and [`frontend/src/lib/linkedinUrl.test.ts`](frontend/src/lib/linkedinUrl.test.ts)
+- Profile mapping: [`backend/tests/unit/profileMapper.test.ts`](backend/tests/unit/profileMapper.test.ts)
+- Cache, including fail-open behavior with a mocked provider: [`backend/tests/unit/profileCache.test.ts`](backend/tests/unit/profileCache.test.ts)
+- Frontend UI states with `fetch` mocked: [`frontend/src/App.test.tsx`](frontend/src/App.test.tsx)
+
+```bash
+npm test
+```
+
+### Integration tests (required)
+
+[`backend/tests/integration/profiles.test.ts`](backend/tests/integration/profiles.test.ts) runs a full API flow: LinkedIn URL → validation → fixture data source → mapped profile JSON. The data source is stubbed with local fixtures, so the tests do not need keys.
+
+Covered cases: valid URL, invalid URL, not found, data-source error, and cache HIT on the second request.
+
+```bash
+npm run test:integration --prefix backend
+```
+
+### Browser end-to-end tests (bonus)
+
+Playwright covers the browser flow in [`e2e/profile.spec.ts`](e2e/profile.spec.ts): load a profile, invalid URL, not found, data-source error, and compare two profiles. The suite starts a fixture backend on port `3011` and the frontend on port `5175`.
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
 
 ## CI/CD
 
-GitHub Actions runs install, lint, typecheck, unit tests, integration tests, Playwright, and build on every push and pull request. CI does not need Monid or Upstash secrets.
+### CI (required)
 
-![CI](https://github.com/thangtruong1808/LinkedInProfileViewer/actions/workflows/ci.yml/badge.svg)
+GitHub Actions workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request:
 
-`main` is protected: a pull request is required, and the CI check `build` must pass before merge.
+1. Install
+2. Lint
+3. Typecheck
+4. Unit tests
+5. Integration tests
+6. Playwright end-to-end tests
+7. Build
 
-Merging to `main` auto-deploys both Vercel projects:
+CI does not need Monid or Upstash secrets.
+
+`main` is protected: a pull request is required, and the CI check `build` must pass before merge. A failing check blocks merging to `main`.
+
+### CD (required)
+
+Merging to `main` deploys automatically to Vercel:
 
 - Frontend: [https://linked-in-profile-viewer-g44r.vercel.app](https://linked-in-profile-viewer-g44r.vercel.app)
 - Backend: [https://linked-in-profile-viewer.vercel.app](https://linked-in-profile-viewer.vercel.app)
+
+### Secrets
+
+Keep secrets in GitHub and Vercel secret settings, never in the repo. `.env` files are gitignored. Only [`.env.example`](backend/.env.example) files are committed.
 
 ## Deploy
 
@@ -195,7 +239,7 @@ Two Vercel Hobby projects are connected to this repository.
 - Frontend root: `frontend`, `VITE_API_URL` set to the backend URL
 - Backend root: `backend`, `NODE_ENV=production`, `CORS_ORIGIN`, `PROFILE_PROVIDER=monid`, `MONID_API_KEY`, and the Upstash variables
 
-Keep secrets in Vercel and GitHub settings, never in the repo.
+Keep secrets in GitHub and Vercel secret settings, never in the repo.
 
 ## Trade-offs
 
