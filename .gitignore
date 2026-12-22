@@ -29,6 +29,12 @@ Thumbs.db
 # Vite
 frontend/.vite/
 
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
 # Local planning notes (never commit)
 .cursor/
 plans/

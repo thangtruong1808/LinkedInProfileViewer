@@ -17,7 +17,7 @@ Open the frontend, paste a public LinkedIn profile URL such as `https://www.link
 - **Backend:** Express 5, TypeScript, Zod
 - **Cache:** Upstash Redis on Vercel; in-memory cache in tests
 - **Host:** two Vercel Hobby projects, frontend and backend
-- **Tooling:** npm, ESLint, Prettier, Vitest
+- **Tooling:** npm, ESLint, Prettier, Vitest, Playwright
 - **Node:** current LTS (see `.nvmrc`)
 
 ## Setup
@@ -36,6 +36,7 @@ cp backend/.env.example backend/.env
 
 ```bash
 npm run install:all
+npx playwright install chromium
 ```
 
 4. Start both apps:
@@ -160,6 +161,7 @@ Do not add a trailing slash to these URLs. `CORS_ORIGIN` must match the browser 
 | `npm run typecheck`        | Typecheck both apps                              |
 | `npm test`                 | Run unit tests                                   |
 | `npm run test:integration` | Run integration tests                            |
+| `npm run test:e2e`         | Run Playwright browser tests                     |
 | `npm run build`            | Build both apps                                  |
 
 ## Testing
@@ -169,10 +171,13 @@ Tests do not require API keys.
 - URL validation and profile mapping unit tests
 - Cache unit tests, including fail-open behavior
 - Integration tests for valid URL, invalid URL, not found, data-source error, and cache HIT on the second request
+- Playwright browser tests for the profile lookup flow, using the fixture backend on ports `5175` and `3011`
+
+Run the browser tests with `npx playwright install chromium` once, then `npm run test:e2e`.
 
 ## CI/CD
 
-GitHub Actions runs install, lint, typecheck, unit tests, integration tests, and build on every push and pull request. CI does not need Monid or Upstash secrets.
+GitHub Actions runs install, lint, typecheck, unit tests, integration tests, Playwright, and build on every push and pull request. CI does not need Monid or Upstash secrets.
 
 ![CI](https://github.com/thangtruong1808/LinkedInProfileViewer/actions/workflows/ci.yml/badge.svg)
 
@@ -202,6 +207,5 @@ Keep secrets in Vercel and GitHub settings, never in the repo.
 
 ## What I would do next
 
-- Add Playwright coverage for the live profile flow
 - Add a small usage note when the daily Monid quota is exhausted
 - Fetch higher quality company logos when the data source does not provide them
