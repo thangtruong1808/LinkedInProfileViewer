@@ -32,4 +32,20 @@ describe('mapProfile', () => {
     expect(profile.experience).toHaveLength(1);
     expect(profile.education[0]?.school).toBe('University of Sydney');
   });
+
+  it('maps Monid avatarUrl onto photoUrl', () => {
+    const profile = mapProfile(
+      {
+        name: 'Shengkun Y.',
+        headline: 'Cofounder @ Monid',
+        avatarUrl: 'https://example.com/avatar.png',
+        experience: [],
+        education: [],
+        skills: ['SQL'],
+      },
+      'https://www.linkedin.com/in/shengkun-ye',
+    );
+
+    expect(profile.photoUrl).toBe('https://example.com/avatar.png');
+  });
 });

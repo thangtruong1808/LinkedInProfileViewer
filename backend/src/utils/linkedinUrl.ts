@@ -25,7 +25,7 @@ export function parseLinkedInProfileUrl(
   }
 
   const host = parsed.hostname.toLowerCase();
-  if (host !== 'linkedin.com' && host !== 'www.linkedin.com') {
+  if (host !== 'linkedin.com' && !host.endsWith('.linkedin.com')) {
     return null;
   }
 

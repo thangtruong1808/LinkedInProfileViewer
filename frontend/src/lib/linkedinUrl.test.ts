@@ -7,6 +7,9 @@ describe('isLinkedInProfileUrl', () => {
     expect(isLinkedInProfileUrl('https://www.linkedin.com/in/jane-doe')).toBe(
       true,
     );
+    expect(isLinkedInProfileUrl('https://vn.linkedin.com/in/jane-doe')).toBe(
+      true,
+    );
   });
 
   it('rejects invalid URLs', () => {

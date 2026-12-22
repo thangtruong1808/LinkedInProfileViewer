@@ -13,7 +13,7 @@ export function isLinkedInProfileUrl(input: string): boolean {
   try {
     const parsed = new URL(withProtocol);
     const host = parsed.hostname.toLowerCase();
-    if (host !== 'linkedin.com' && host !== 'www.linkedin.com') {
+    if (host !== 'linkedin.com' && !host.endsWith('.linkedin.com')) {
       return false;
     }
 

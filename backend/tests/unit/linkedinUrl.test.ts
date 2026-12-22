@@ -14,6 +14,12 @@ describe('parseLinkedInProfileUrl', () => {
       slug: 'jane-doe',
       canonicalUrl: 'https://www.linkedin.com/in/jane-doe',
     });
+    expect(
+      parseLinkedInProfileUrl('https://vn.linkedin.com/in/jane-doe'),
+    ).toEqual({
+      slug: 'jane-doe',
+      canonicalUrl: 'https://www.linkedin.com/in/jane-doe',
+    });
   });
 
   it('rejects non-profile LinkedIn URLs', () => {

@@ -137,6 +137,7 @@ export function mapProfile(raw: unknown, profileUrl: string): Profile {
       'profilePictureUrl',
       'profile_picture',
       'avatar',
+      'avatarUrl',
       'imageUrl',
     ]),
     location: firstString(payload, ['location', 'locationName']),
