@@ -1,0 +1,21 @@
+{
+  "name": "linkedin-profile-viewer",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Take-home assignment skeleton for LinkedInProfileViewer",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "concurrently -n frontend,backend -c cyan,green \"npm run dev --prefix frontend\" \"npm run dev --prefix backend\"",
+    "install:all": "npm install && npm install --prefix frontend && npm install --prefix backend",
+    "lint": "npm run lint --prefix frontend && npm run lint --prefix backend",
+    "typecheck": "npm run typecheck --prefix frontend && npm run typecheck --prefix backend",
+    "test": "npm run test --prefix frontend && npm run test --prefix backend",
+    "test:integration": "npm run test:integration --prefix frontend && npm run test:integration --prefix backend",
+    "build": "npm run build --prefix frontend && npm run build --prefix backend"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
